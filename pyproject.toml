@@ -1,0 +1,7 @@
+[project]
+name = "talent-market-scout-agent"
+version = "0.1.0"
+description = "Talent Market Scout Agent: it takes a hiring request, asks the user for anything it needs, gathers real job postings, and produces a short, structured market brief a CSM could hand to a client."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
