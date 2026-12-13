@@ -4,7 +4,21 @@ __pycache__/
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
 
 # Virtual environments
-.venv
+.venv/
+venv/
+
+# Secrets & local runtime state
+.env
+.env.local
+.data/
+*.db
+*.sqlite3
+
+# Test / IDE caches
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
