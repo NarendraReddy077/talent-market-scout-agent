@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talent Market Scout Agent</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #15192c;
+      --muted: #5a637a;
+      --border: #dfe3ee;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --good: #0f766e;
+      --good-bg: #ccfbf1;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --low: #475569;
+      --low-bg: #e2e8f0;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 980px;
+      margin: 32px auto;
+      padding: 0 20px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.65rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--low-bg);
+      color: var(--low);
+    }
+    .pill.ok { background: var(--good-bg); color: var(--good); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    }
+    .card h2 { margin-top: 0; font-size: 1.15rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none; }
+    .question-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .insight-item {
+      border-left: 3px solid var(--primary);
+      padding: 8px 12px;
+      background: #f9fafb;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 10px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .metric-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fcfcfd;
+    }
+    .metric-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .error-banner {
+      background: var(--bad-bg);
+      color: var(--bad);
+      border: 1px solid #fecaca;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .chip {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Talent Market Scout Agent</h1>
+        <div class="subtitle">Human-in-the-loop LangGraph workflow turning hiring requests into evidence-backed market briefs.</div>
+      </div>
+      <div id="status-badges">
+        <span class="pill" id="health-pill">Checking API keys...</span>
+      </div>
+    </header>
+
+    <div id="error-box" class="error-banner hidden"></div>
+
+    <!-- Step 1: Intake Form -->
+    <section class="card" id="intake-card">
+      <h2>1. Hiring Request Intake</h2>
+      <div class="grid">
+        <div>
+          <label for="role">Role *</label>
+          <input id="role" placeholder="e.g., Data Analyst or Engineer" required />
+        </div>
+        <div>
+          <label for="location">Location *</label>
+          <input id="location" placeholder="e.g., Bangalore or Texas" required />
+        </div>
+        <div>
+          <label for="seniority">Seniority (optional)</label>
+          <input id="seniority" placeholder="e.g., Senior, Mid" />
+        </div>
+        <div>
+          <label for="work_mode">Work Mode (optional)</label>
+          <select id="work_mode">
+            <option value="">Any / Unspecified</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="on-site">On-site</option>
+          </select>
+        </div>
+        <div>
+          <label for="currency">Preferred Currency (optional)</label>
+          <input id="currency" placeholder="e.g., USD, INR, GBP" />
+        </div>
+        <div>
+          <label for="user_id">User ID (LangGraph Store)</label>
+          <input id="user_id" value="default-csm" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="start-btn" onclick="startRun()">Start Market Scout</button>
+        <button class="secondary" onclick="fillSample('Data Analyst', 'Bangalore', 'INR')">Try Clear Sample</button>
+        <button class="secondary" onclick="fillSample('Engineer', 'Texas', 'USD')">Try Ambiguous Sample</button>
+      </div>
+    </section>
+
+    <!-- Pause #1: Clarification Questions -->
+    <section class="card hidden" id="clarify-card">
+      <h2>2. Pause #1 — Clarify Ambiguous Request</h2>
+      <p id="clarify-reasons" class="subtitle"></p>
+      <div id="clarify-questions"></div>
+      <div class="actions">
+        <button id="clarify-btn" onclick="submitClarification()">Submit Answers &amp; Resume</button>
+      </div>
+    </section>
+
+    <!-- Pause #2: Search Plan Review / Edit -->
+    <section class="card hidden" id="plan-card">
+      <h2>3. Pause #2 — Review &amp; Approve Search Plan</h2>
+      <p id="plan-rationale" class="subtitle"></p>
+      <div class="grid">
+        <div>
+          <label for="plan_primary_role">Primary Role</label>
+          <input id="plan_primary_role" />
+        </div>
+        <div>
+          <label for="plan_variants">Title Variants (comma-separated)</label>
+          <input id="plan_variants" />
+        </div>
+        <div>
+          <label for="plan_location">Location</label>
+          <input id="plan_location" />
+        </div>
+        <div>
+          <label for="plan_country">Adzuna Country Code</label>
+          <input id="plan_country" />
+        </div>
+        <div>
+          <label for="plan_days">Max Days Old</label>
+          <input id="plan_days" type="number" min="1" max="90" />
+        </div>
+        <div>
+          <label for="plan_target">Target Postings</label>
+          <input id="plan_target" type="number" min="10" max="250" />
+        </div>
+        <div>
+          <label for="plan_currency">Currency (saved to Store)</label>
+          <input id="plan_currency" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="plan-btn" onclick="submitSearchPlan()">Approve &amp; Fetch Postings</button>
+      </div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <section class="card hidden" id="loading-card">
+      <strong id="loading-text">Running LangGraph workflow...</strong>
+    </section>
+
+    <!-- Final Market Brief -->
+    <section class="card hidden" id="brief-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2 id="brief-title" style="margin:0;">Market Brief</h2>
+        <span id="outlook-badge" class="pill"></span>
+      </div>
+      <p id="outlook-reason" class="subtitle"></p>
+      <p id="brief-summary"></p>
+
+      <div class="metrics-grid" id="metrics-grid"></div>
+
+      <h3>Insights</h3>
+      <div id="insights-list"></div>
+
+      <h3>Recommendations</h3>
+      <div class="question-box" id="recommendations-box"></div>
+
+      <h3>Top Skills</h3>
+      <div class="chips" id="skills-chips"></div>
+
+      <h3>Run Notes &amp; Audit Trail</h3>
+      <div id="run-notes-box" class="subtitle"></div>
+
+      <div class="actions">
+        <button class="secondary" onclick="downloadFile('md')">Download Markdown</button>
+        <button class="secondary" onclick="downloadFile('json')">Download JSON</button>
+        <button class="secondary" onclick="toggleRaw()">Toggle Raw Markdown / JSON</button>
+      </div>
+      <pre id="raw-output" class="hidden"></pre>
+    </section>
+  </div>
+
+  <script>
+    let currentThreadId = null;
+    let latestBrief = null;
+    let latestMarkdown = "";
+
+    async function loadHealthAndPrefs() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const pill = document.getElementById("health-pill");
+        if (data.gemini_configured && data.adzuna_configured) {
+          pill.className = "pill ok";
+          pill.textContent = `Ready (${data.primary_model} + Adzuna)`;
+        } else {
+          pill.className = "pill warn";
+          pill.textContent = "Add GEMINI_API_KEY & ADZUNA keys to .env";
+        }
+      } catch (_) {}
+
+      const uid = document.getElementById("user_id").value || "default-csm";
+      try {
+        const prefRes = await fetch(`/api/preferences/${encodeURIComponent(uid)}`);
+        const prefData = await prefRes.json();
+        if (prefData.preferences && prefData.preferences.currency && !document.getElementById("currency").value) {
+          document.getElementById("currency").placeholder = `Saved: ${prefData.preferences.currency}`;
+        }
+      } catch (_) {}
+    }
+
+    function fillSample(role, location, currency) {
+      document.getElementById("role").value = role;
+      document.getElementById("location").value = location;
+      document.getElementById("currency").value = currency;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById("error-box");
+      if (!msg) { box.classList.add("hidden"); box.textContent = ""; return; }
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function setLoading(isLoading, text = "Running LangGraph workflow...") {
+      const card = document.getElementById("loading-card");
+      document.getElementById("loading-text").textContent = text;
+      card.classList.toggle("hidden", !isLoading);
+      document.getElementById("start-btn").disabled = isLoading;
+      document.getElementById("clarify-btn").disabled = isLoading;
+      document.getElementById("plan-btn").disabled = isLoading;
+    }
+
+    async function startRun() {
+      showError(null);
+      const role = document.getElementById("role").value.trim();
+      const location = document.getElementById("location").value.trim();
+      if (!role || !location) {
+        showError("Please enter both a Role and a Location.");
+        return;
+      }
+      document.getElementById("clarify-card").classList.add("hidden");
+      document.getElementById("plan-card").classList.add("hidden");
+      document.getElementById("brief-card").classList.add("hidden");
+      setLoading(true, "Assessing clarity and preparing workflow...");
+
+      try {
+        const res = await fetch("/api/runs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role,
+            location,
+            seniority: document.getElementById("seniority").value.trim() || null,
+            work_mode: document.getElementById("work_mode").value || null,
+            currency: document.getElementById("currency").value.trim() || null,
+            user_id: document.getElementById("user_id").value.trim() || "default-csm",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Request failed");
+        currentThreadId = data.thread_id;
+        handleRunResponse(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function handleRunResponse(data) {
+      document.getElementById("clarify-card").classList.add("hidden");
+      document.getElementById("plan-card").classList.add("hidden");
+
+      if (data.status === "interrupted" && data.interrupt) {
+        const intr = data.interrupt;
+        if (intr.pause_type === "clarification") {
+          const reasons = (intr.ambiguity_reasons || []).join(" • ");
+          document.getElementById("clarify-reasons").textContent = reasons;
+          const container = document.getElementById("clarify-questions");
+          container.innerHTML = "";
+          (intr.questions || []).forEach((q, idx) => {
+            const div = document.createElement("div");
+            div.className = "question-box";
+            div.innerHTML = `<label for="q_${idx}">${q}</label><input id="q_${idx}" data-q="1" placeholder="Your answer..." />`;
+            container.appendChild(div);
+          });
+          document.getElementById("clarify-card").classList.remove("hidden");
+          return;
+        }
+        if (intr.pause_type === "search_plan_approval") {
+          const p = intr.search_plan || {};
+          document.getElementById("plan-rationale").textContent = p.rationale || "";
+          document.getElementById("plan_primary_role").value = p.primary_role || "";
+          document.getElementById("plan_variants").value = (p.title_variants || []).join(", ");
+          document.getElementById("plan_location").value = p.location || "";
+          document.getElementById("plan_country").value = p.country_code || "us";
+          document.getElementById("plan_days").value = p.max_days_old || 30;
+          document.getElementById("plan_target").value = p.target_postings || 50;
+          document.getElementById("plan_currency").value = p.currency || "USD";
+          document.getElementById("plan-card").classList.remove("hidden");
+          return;
+        }
+      }
+
+      if (data.status === "completed" && data.brief) {
+        latestBrief = data.brief;
+        latestMarkdown = data.brief_markdown || "";
+        renderBrief(data.brief);
+      }
+    }
+
+    async function submitClarification() {
+      showError(null);
+      const inputs = Array.from(document.querySelectorAll('#clarify-questions input[data-q="1"]'));
+      const answers = inputs.map((el) => el.value.trim());
+      setLoading(true, "Normalizing answers and drafting search plan...");
+      try {
+        const res = await fetch(`/api/runs/${currentThreadId}/resume`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resume: { answers } }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Resume failed");
+        handleRunResponse(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function submitSearchPlan() {
+      showError(null);
+      const edits = {
+        primary_role: document.getElementById("plan_primary_role").value.trim(),
+        title_variants: document.getElementById("plan_variants").value.split(",").map((s) => s.trim()).filter(Boolean),
+        location: document.getElementById("plan_location").value.trim(),
+        country_code: document.getElementById("plan_country").value.trim().toLowerCase(),
+        max_days_old: Number(document.getElementById("plan_days").value || 30),
+        target_postings: Number(document.getElementById("plan_target").value || 50),
+        currency: document.getElementById("plan_currency").value.trim().toUpperCase(),
+      };
+      setLoading(true, "Fetching postings from Adzuna and running parallel batch analysis...");
+      try {
+        const res = await fetch(`/api/runs/${currentThreadId}/resume`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resume: { approved: true, edits } }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Search & analysis failed");
+        handleRunResponse(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderBrief(brief) {
+      document.getElementById("brief-title").textContent = `${brief.role} — ${brief.location}`;
+      const rating = brief.hiring_outlook.rating;
+      const badge = document.getElementById("outlook-badge");
+      badge.textContent = rating;
+      badge.className = "pill " + (rating === "Favourable" ? "ok" : rating === "Competitive" ? "warn" : "bad");
+      document.getElementById("outlook-reason").textContent = brief.hiring_outlook.reason;
+      document.getElementById("brief-summary").textContent = brief.summary;
+
+      const m = brief.metrics;
+      const salaryText = m.salary_median_annual != null
+        ? `${brief.currency} ${Math.round(m.salary_median_annual).toLocaleString()} (IQR ${Math.round(m.salary_p25_annual).toLocaleString()}–${Math.round(m.salary_p75_annual).toLocaleString()})`
+        : "Insufficient pay data";
+      document.getElementById("metrics-grid").innerHTML = `
+        <div class="metric-box"><div class="metric-label">Relevant Postings</div><div class="metric-val">${m.relevant_count} / ${m.total_fetched}</div></div>
+        <div class="metric-box"><div class="metric-label">Last 7 Days</div><div class="metric-val">${m.recent_7d_count}</div></div>
+        <div class="metric-box"><div class="metric-label">Pay Disclosed</div><div class="metric-val">${(m.pay_disclosure_share * 100).toFixed(1)}% (${m.pay_disclosed_count})</div></div>
+        <div class="metric-box"><div class="metric-label">Annual Median</div><div class="metric-val" style="font-size:0.98rem;">${salaryText}</div></div>
+      `;
+
+      const insList = document.getElementById("insights-list");
+      insList.innerHTML = "";
+      (brief.insights || []).forEach((ins) => {
+        const cls = ins.confidence === "High" ? "ok" : ins.confidence === "Medium" ? "warn" : "";
+        const div = document.createElement("div");
+        div.className = "insight-item";
+        div.innerHTML = `
+          <div><span class="pill ${cls}">${ins.confidence} Confidence • ${ins.supporting_postings} postings</span> <strong>${ins.dimension}</strong></div>
+          <div style="margin-top:4px;">${ins.finding}</div>
+        `;
+        insList.appendChild(div);
+      });
+
+      const rec = brief.recommendations;
+      document.getElementById("recommendations-box").innerHTML = `
+        <div><strong>Suggested Title:</strong> ${rec.suggested_job_title}</div>
+        <div><strong>Salary Band:</strong> ${rec.salary_band}</div>
+        <div><strong>Lead JD Skills:</strong> ${(rec.top_skills || []).join(", ")}</div>
+        <div style="margin-top:6px;">${rec.rationale}</div>
+      `;
+
+      const chips = document.getElementById("skills-chips");
+      chips.innerHTML = "";
+      (m.top_skills || []).slice(0, 10).forEach((s) => {
+        const span = document.createElement("span");
+        span.className = "chip";
+        span.textContent = `${s.skill} (${s.posting_count}, ${s.share_pct}%)`;
+        chips.appendChild(span);
+      });
+
+      const rn = brief.run_notes;
+      document.getElementById("run-notes-box").innerHTML = `
+        <div>Postings fetched: ${rn.postings_fetched} | Relevant: ${rn.relevant_postings} | Retries: ${rn.search_retries_used}</div>
+        ${(rn.questions_and_answers || []).length ? `<ul>${rn.questions_and_answers.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+        ${(rn.assumptions_made || []).length ? `<ul>${rn.assumptions_made.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+      `;
+
+      document.getElementById("raw-output").textContent = latestMarkdown;
+      document.getElementById("brief-card").classList.remove("hidden");
+    }
+
+    function toggleRaw() {
+      const pre = document.getElementById("raw-output");
+      pre.classList.toggle("hidden");
+    }
+
+    function downloadFile(kind) {
+      if (!latestBrief) return;
+      const content = kind === "md" ? latestMarkdown : JSON.stringify(latestBrief, null, 2);
+      const mime = kind === "md" ? "text/markdown" : "application/json";
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `market_brief.${kind}`;
+      a.click();
+    }
+
+    loadHealthAndPrefs();
+  </script>
+</body>
+</html>
