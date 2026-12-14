@@ -829,7 +829,7 @@ def build_scout_graph(
             )
 
         final_run_notes = run_notes.model_copy(
-            update={"assumptions_made": [*assumptions, *notes]}
+            update={"assumptions_made": list(dict.fromkeys([*assumptions, *notes]))}
         )
 
         brief = MarketBrief(

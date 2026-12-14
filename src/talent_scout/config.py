@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     google_api_key: str = Field(default="", alias="GOOGLE_API_KEY")
     gemini_primary_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_PRIMARY_MODEL")
     gemini_fallback_model: str = Field(
-        default="gemini-2.5-flash-lite", alias="GEMINI_FALLBACK_MODEL"
+        default="gemini-3.5-flash-lite", alias="GEMINI_FALLBACK_MODEL"
     )
 
     adzuna_app_id: str = Field(default="", alias="ADZUNA_APP_ID")
