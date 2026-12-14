@@ -445,40 +445,104 @@ def build_scout_graph(
 
         if not tool_calls_to_run:
             notes.append("Model emitted no tool calls; executed planned Adzuna queries directly.")
-            for variant in plan.title_variants[:3]:
-                tool_calls_to_run.append(
-                    {
-                        "query": variant,
-                        "location": plan.location,
-                        "country": plan.country_code,
-                        "page": 1,
-                        "results_per_page": min(50, plan.target_postings),
-                        "max_days_old": plan.max_days_old,
-                    }
-                )
+            pages_needed = max(1, (plan.target_postings + 49) // 50)
+            for page_num in range(1, min(pages_needed, 5) + 1):
+                for variant in plan.title_variants[:2]:
+                    tool_calls_to_run.append(
+                        {
+                            "query": variant,
+                            "location": plan.location,
+                            "country": plan.country_code,
+                            "page": page_num,
+                            "results_per_page": min(50, plan.target_postings),
+                            "max_days_old": plan.max_days_old,
+                        }
+                    )
 
         newly_fetched: list[JobPosting] = []
         max_calls = 6
-        for args in tool_calls_to_run[:max_calls]:
+        calls_made = 0
+        # Track queries that still have more Adzuna pages available if target_postings > 50
+        paginatable_queries: list[dict[str, Any]] = []
+        seen_query_pages: set[tuple[str, str, str, int, int]] = set()
+
+        def _current_combined() -> list[JobPosting]:
+            return deduplicate_postings([*existing_postings, *newly_fetched])
+
+        def _run_adzuna_call(call_args: dict[str, Any], remaining: int) -> None:
+            nonlocal calls_made
+            sanitized = dict(call_args)
+            requested_rpp = min(50, max(1, int(sanitized.get("results_per_page") or 50)))
+            page_num = max(1, int(sanitized.get("page") or 1))
+            sanitized["page"] = page_num
+            # Keep page > 1 offsets aligned with Adzuna's (page - 1) * results_per_page paging;
+            # single-page (page == 1) requests can be capped directly to `remaining`.
+            sanitized["results_per_page"] = (
+                min(requested_rpp, remaining) if page_num == 1 else requested_rpp
+            )
+
+            q_key = (
+                str(sanitized.get("query") or "").strip().lower(),
+                str(sanitized.get("location") or "").strip().lower(),
+                str(sanitized.get("country") or plan.country_code).strip().lower(),
+                page_num,
+                int(sanitized.get("max_days_old") or plan.max_days_old),
+            )
+            if q_key in seen_query_pages:
+                return
+            seen_query_pages.add(q_key)
+            calls_made += 1
+
             try:
-                raw_json = adzuna_tool.invoke(args)
+                raw_json = adzuna_tool.invoke(sanitized)
                 parsed = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
             except Exception as exc:
-                errors.append(f"Tool execution failed for {args}: {exc}")
-                continue
+                errors.append(f"Tool execution failed for {sanitized}: {exc}")
+                return
 
             if not parsed.get("ok"):
                 err_msg = parsed.get("error") or "Unknown Adzuna API failure"
                 errors.append(str(err_msg))
-                continue
+                return
 
+            batch_postings: list[JobPosting] = []
             for item in parsed.get("postings") or []:
                 try:
-                    newly_fetched.append(JobPosting.model_validate(item))
+                    batch_postings.append(JobPosting.model_validate(item))
                 except Exception:
                     continue
+            newly_fetched.extend(batch_postings)
 
-        combined = deduplicate_postings([*existing_postings, *newly_fetched])
+            total_avail = int(parsed.get("total_available") or 0)
+            returned = len(batch_postings)
+            if returned > 0 and (returned >= sanitized["results_per_page"] or total_avail > page_num * sanitized["results_per_page"]):
+                paginatable_queries.append(
+                    {
+                        **sanitized,
+                        "page": page_num + 1,
+                    }
+                )
+
+        for args in tool_calls_to_run:
+            if calls_made >= max_calls:
+                break
+            remaining = plan.target_postings - len(_current_combined())
+            if remaining <= 0:
+                break
+            _run_adzuna_call(args, remaining)
+
+        # If target_postings still isn't met and Adzuna has more pages, paginate up to max_calls
+        while calls_made < max_calls and paginatable_queries:
+            remaining = plan.target_postings - len(_current_combined())
+            if remaining <= 0:
+                break
+            next_call = paginatable_queries.pop(0)
+            before_count = len(newly_fetched)
+            _run_adzuna_call(next_call, remaining)
+            if len(newly_fetched) == before_count:
+                continue
+
+        combined = _current_combined()[: plan.target_postings]
         threshold = min(cfg.min_postings_threshold, plan.target_postings)
         enough = len(combined) >= threshold
 

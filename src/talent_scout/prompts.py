@@ -33,9 +33,9 @@ Given the normalized hiring request:
 
 FETCH_TOOL_SYSTEM_PROMPT = """You are executing job market data collection using the `search_adzuna_jobs` tool.
 Follow the approved SearchPlan carefully:
-- Call `search_adzuna_jobs` for the primary title and key title variants to gather up to the target number of postings.
-- You may request multiple pages (page=1, page=2) or multiple variants in parallel tool calls.
-- Use `results_per_page=50` to minimize API calls and avoid rate limits.
+- Gather up to `target_postings` deduplicated postings from the approved SearchPlan (do not wildly exceed it).
+- If `target_postings <= 50`, set `results_per_page` to `target_postings` (or split across 1-2 variants) instead of fetching 50.
+- If `target_postings > 50`, use `results_per_page=50` and request multiple pages (`page=1`, `page=2`, ...) and/or title variants to reach `target_postings`.
 - Pass the exact `country` 2-letter code and `max_days_old` from the plan.
 """
 

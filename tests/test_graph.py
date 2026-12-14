@@ -451,3 +451,104 @@ def test_vague_clarification_answer_and_store_reuse_and_empty_tool_call_fallback
     plan_intr = r_next["__interrupt__"][0].value
     assert plan_intr["pause_type"] == "search_plan_approval"
     assert plan_intr["search_plan"]["currency"] == "EUR"
+
+
+def test_review_phase_target_postings_caps_and_paginates(tmp_path):
+    """Updating target_postings in Pause #2 should cap over-fetching and paginate when >50."""
+    # Case 1: User lowers target_postings to 20 even when LLM calls results_per_page=50 across variants
+    settings_low = Settings(min_postings_threshold=10, default_target_postings=50, analysis_batch_size=40)
+    store_low = PersistentInMemoryStore(tmp_path / "store_low.json")
+
+    def overfetching_tool_calls(_messages):
+        return [
+            {
+                "id": "tc-1",
+                "name": "search_adzuna_jobs",
+                "args": {
+                    "query": "Data Analyst",
+                    "location": "Bangalore",
+                    "country": "in",
+                    "page": 1,
+                    "results_per_page": 50,
+                    "max_days_old": 30,
+                },
+            },
+            {
+                "id": "tc-2",
+                "name": "search_adzuna_jobs",
+                "args": {
+                    "query": "Senior Data Analyst",
+                    "location": "Bangalore",
+                    "country": "in",
+                    "page": 1,
+                    "results_per_page": 50,
+                    "max_days_old": 30,
+                },
+            },
+        ]
+
+    model_low = ScriptedChatModel(_make_structured_handler(is_clear=True), overfetching_tool_calls)
+    runner_low = StructuredLLMRunner(primary_model=model_low, fallback_model=model_low, settings=settings_low)
+    adzuna_low = FakeAdzunaClient(total_count=120)
+    graph_low = build_scout_graph(
+        settings=settings_low,
+        llm_runner=runner_low,
+        adzuna_client=adzuna_low,
+        checkpointer=MemorySaver(),
+        store=store_low,
+    )
+    cfg_low = {"configurable": {"thread_id": "cap-20"}}
+    graph_low.invoke(
+        {"raw_request": HiringRequest(role="Data Analyst", location="Bangalore")},
+        config=cfg_low,
+    )
+    res_low = graph_low.invoke(
+        Command(resume={"approved": True, "edits": {"target_postings": 20}}),
+        config=cfg_low,
+    )
+    assert res_low["market_brief"].metrics.total_fetched == 20
+    # Stopped after the first call once 20 postings were gathered
+    assert len(adzuna_low.calls) == 1
+
+    # Case 2: User raises target_postings to 80 even when LLM only requests page 1 (50 postings)
+    settings_high = Settings(min_postings_threshold=15, default_target_postings=50, analysis_batch_size=40)
+    store_high = PersistentInMemoryStore(tmp_path / "store_high.json")
+
+    def single_page_tool_call(_messages):
+        return [
+            {
+                "id": "tc-1",
+                "name": "search_adzuna_jobs",
+                "args": {
+                    "query": "Data Analyst",
+                    "location": "Bangalore",
+                    "country": "in",
+                    "page": 1,
+                    "results_per_page": 50,
+                    "max_days_old": 30,
+                },
+            }
+        ]
+
+    model_high = ScriptedChatModel(_make_structured_handler(is_clear=True), single_page_tool_call)
+    runner_high = StructuredLLMRunner(primary_model=model_high, fallback_model=model_high, settings=settings_high)
+    adzuna_high = FakeAdzunaClient(total_count=120)
+    graph_high = build_scout_graph(
+        settings=settings_high,
+        llm_runner=runner_high,
+        adzuna_client=adzuna_high,
+        checkpointer=MemorySaver(),
+        store=store_high,
+    )
+    cfg_high = {"configurable": {"thread_id": "paginate-80"}}
+    graph_high.invoke(
+        {"raw_request": HiringRequest(role="Data Analyst", location="Bangalore")},
+        config=cfg_high,
+    )
+    res_high = graph_high.invoke(
+        Command(resume={"approved": True, "edits": {"target_postings": 80}}),
+        config=cfg_high,
+    )
+    assert res_high["market_brief"].metrics.total_fetched == 80
+    assert len(adzuna_high.calls) == 2
+
