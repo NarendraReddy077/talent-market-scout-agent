@@ -13,6 +13,8 @@ A human-in-the-loop (HITL) AI agent built with **LangGraph**, **LangChain**, **G
 
 ## Architecture
 
+![Talent Market Scout Agent — LangGraph StateGraph Architecture](docs/graph_architecture.jpg)
+
 ```text
 START -> intake -> assess_clarity
   ├─ (ambiguous) -> clarify_with_user [interrupt #1] -> draft_search_plan
