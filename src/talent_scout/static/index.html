@@ -214,6 +214,10 @@
           <label for="user_id">User ID (LangGraph Store)</label>
           <input id="user_id" value="default-csm" />
         </div>
+        <div>
+          <label for="gemini_api_key">Gemini API Key (optional if in .env)</label>
+          <input id="gemini_api_key" type="password" autocomplete="off" placeholder="AIza... (uses .env if blank)" />
+        </div>
       </div>
       <div class="actions">
         <button id="start-btn" onclick="startRun()">Start Market Scout</button>
@@ -318,12 +322,21 @@
         const res = await fetch("/api/health");
         const data = await res.json();
         const pill = document.getElementById("health-pill");
+        const keyInput = document.getElementById("gemini_api_key");
         if (data.gemini_configured && data.adzuna_configured) {
           pill.className = "pill ok";
           pill.textContent = `Ready (${data.primary_model} + Adzuna)`;
+        } else if (data.adzuna_configured) {
+          pill.className = "pill warn";
+          pill.textContent = "Enter Gemini API key below (Adzuna ready)";
         } else {
           pill.className = "pill warn";
           pill.textContent = "Add GEMINI_API_KEY & ADZUNA keys to .env";
+        }
+        if (keyInput) {
+          keyInput.placeholder = data.gemini_configured
+            ? "Configured in .env (override optional)"
+            : "Enter your Gemini API key (required)";
         }
       } catch (_) {}
 
@@ -383,6 +396,7 @@
             work_mode: document.getElementById("work_mode").value || null,
             currency: document.getElementById("currency").value.trim() || null,
             user_id: document.getElementById("user_id").value.trim() || "default-csm",
+            gemini_api_key: document.getElementById("gemini_api_key").value.trim() || null,
           }),
         });
         const data = await res.json();

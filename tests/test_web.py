@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.memory import MemorySaver
 
+from talent_scout.cli import build_parser
 from talent_scout.config import Settings
 from talent_scout.graph import build_scout_graph
 from talent_scout.llm import StructuredLLMRunner
@@ -45,19 +46,27 @@ def test_web_api_two_pauses_and_store_preferences(tmp_path):
     app = create_app(settings=settings, graph=graph, store=store)
     client = TestClient(app)
 
-    assert client.get("/").status_code == 200
+    html_resp = client.get("/")
+    assert html_resp.status_code == 200
+    assert 'id="gemini_api_key"' in html_resp.text
     assert client.get("/api/health").status_code == 200
     assert "mermaid" in client.get("/api/graph/mermaid").json()
 
     start_resp = client.post(
         "/api/runs",
-        json={"role": "Engineer", "location": "Texas", "user_id": "web-user"},
+        json={
+            "role": "Engineer",
+            "location": "Texas",
+            "user_id": "web-user",
+            "gemini_api_key": "custom-ui-key",
+        },
     )
     assert start_resp.status_code == 200
     d1 = start_resp.json()
     assert d1["status"] == "interrupted"
     assert d1["interrupt"]["pause_type"] == "clarification"
     tid = d1["thread_id"]
+    assert app.state.thread_api_keys[tid] == "custom-ui-key"
 
     res_clarify = client.post(
         f"/api/runs/{tid}/resume",
@@ -75,6 +84,24 @@ def test_web_api_two_pauses_and_store_preferences(tmp_path):
     assert d3["status"] == "completed"
     assert d3["brief"]["currency"] == "GBP"
     assert "Talent Market Brief" in d3["brief_markdown"]
+    assert tid not in app.state.thread_api_keys
 
     pref_resp = client.get("/api/preferences/web-user").json()
     assert pref_resp["preferences"]["currency"] == "GBP"
+
+
+def test_web_requires_gemini_key_when_env_missing(tmp_path):
+    settings = Settings(gemini_api_key="", google_api_key="", store_persist_path=str(tmp_path / "s.json"))
+    app = create_app(settings=settings, store=PersistentInMemoryStore(tmp_path / "s.json"))
+    client = TestClient(app)
+
+    resp = client.post("/api/runs", json={"role": "Data Analyst", "location": "Bangalore"})
+    assert resp.status_code == 400
+    assert "Gemini API key is required" in resp.json()["detail"]
+
+
+def test_cli_parser_supports_gemini_api_key():
+    args = build_parser().parse_args(
+        ["--role", "Data Analyst", "--location", "Bangalore", "--gemini-api-key", "abc-123"]
+    )
+    assert args.gemini_api_key == "abc-123"

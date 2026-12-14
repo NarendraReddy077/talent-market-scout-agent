@@ -9,6 +9,8 @@ from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
+from talent_scout import llm as llm_module
+from talent_scout.config import Settings
 from talent_scout.llm import StructuredLLMRunner
 from talent_scout.store import (
     PersistentInMemoryStore,
@@ -73,3 +75,22 @@ def test_persistent_store_remembers_preferences_across_instances(tmp_path: Path)
     loaded = load_user_preferences(store2, "csm-alex")
     assert loaded["currency"] == "INR"
     assert loaded["last_country_code"] == "in"
+
+
+def test_structured_runner_uses_api_key_override(monkeypatch):
+    seen_keys: list[str] = []
+
+    def fake_build_gemini_model(model_name: str, api_key: str, temperature: float = 0.1):
+        seen_keys.append(api_key)
+        return _FakeChatModel(lambda _msgs: _DummySchema(value=7))
+
+    monkeypatch.setattr(llm_module, "build_gemini_model", fake_build_gemini_model)
+
+    runner = StructuredLLMRunner(settings=Settings(gemini_api_key=""))
+    out, _notes = runner.invoke_structured(
+        _DummySchema,
+        [HumanMessage(content="hi")],
+        api_key_override="user-entered-key-123",
+    )
+    assert out.value == 7
+    assert seen_keys == ["user-entered-key-123"]

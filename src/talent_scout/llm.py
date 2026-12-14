@@ -53,10 +53,24 @@ class StructuredLLMRunner:
         self._settings = settings or get_settings()
         self._primary_model = primary_model
         self._fallback_model = fallback_model
+        self._injected_primary = primary_model is not None
+        self._injected_fallback = fallback_model is not None
+        self._override_models: dict[tuple[str, str], BaseChatModel] = {}
         self._max_attempts_per_model = max(1, max_attempts_per_model)
         self._backoff_seconds = backoff_seconds
 
-    def get_primary_model(self) -> BaseChatModel:
+    def get_primary_model(self, api_key_override: Optional[str] = None) -> BaseChatModel:
+        clean_key = (api_key_override or "").strip()
+        if clean_key and not self._injected_primary:
+            cache_key = (self._settings.gemini_primary_model, clean_key)
+            if cache_key not in self._override_models:
+                self._override_models[cache_key] = build_gemini_model(
+                    self._settings.gemini_primary_model,
+                    clean_key,
+                    temperature=0.1,
+                )
+            return self._override_models[cache_key]
+
         if self._primary_model is None:
             self._primary_model = build_gemini_model(
                 self._settings.gemini_primary_model,
@@ -65,7 +79,18 @@ class StructuredLLMRunner:
             )
         return self._primary_model
 
-    def get_fallback_model(self) -> BaseChatModel:
+    def get_fallback_model(self, api_key_override: Optional[str] = None) -> BaseChatModel:
+        clean_key = (api_key_override or "").strip()
+        if clean_key and not self._injected_fallback:
+            cache_key = (f"fallback:{self._settings.gemini_fallback_model}", clean_key)
+            if cache_key not in self._override_models:
+                self._override_models[cache_key] = build_gemini_model(
+                    self._settings.gemini_fallback_model,
+                    clean_key,
+                    temperature=0.0,
+                )
+            return self._override_models[cache_key]
+
         if self._fallback_model is None:
             self._fallback_model = build_gemini_model(
                 self._settings.gemini_fallback_model,
@@ -80,6 +105,7 @@ class StructuredLLMRunner:
         messages: list[Any],
         *,
         repair_hint: Optional[str] = None,
+        api_key_override: Optional[str] = None,
     ) -> tuple[T, list[str]]:
         """Invoke structured output on primary model with retries, then fallback model.
 
@@ -89,8 +115,8 @@ class StructuredLLMRunner:
         last_exc: Optional[Exception] = None
 
         models: list[tuple[str, Callable[[], BaseChatModel]]] = [
-            ("primary", self.get_primary_model),
-            ("fallback", self.get_fallback_model),
+            ("primary", lambda: self.get_primary_model(api_key_override=api_key_override)),
+            ("fallback", lambda: self.get_fallback_model(api_key_override=api_key_override)),
         ]
 
         for label, model_getter in models:

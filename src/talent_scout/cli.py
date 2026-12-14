@@ -104,6 +104,21 @@ def run_cli_session(args: argparse.Namespace) -> int:
 
     role = args.role or Prompt.ask("[bold]Target job role[/bold]")
     location = args.location or Prompt.ask("[bold]Target location[/bold]")
+    gemini_api_key = (args.gemini_api_key or "").strip()
+    if not gemini_api_key and (not settings.effective_gemini_api_key or not args.auto_approve_plan):
+        prompt_label = (
+            "[bold]Gemini API Key[/bold] (press Enter to use .env)"
+            if settings.effective_gemini_api_key
+            else "[bold]Gemini API Key[/bold]"
+        )
+        gemini_api_key = Prompt.ask(prompt_label, password=True, default="").strip()
+
+    if not gemini_api_key and not settings.effective_gemini_api_key:
+        console.print(
+            "[bold red]Gemini API key is required. Pass --gemini-api-key, enter it at the prompt, or set GEMINI_API_KEY in .env.[/bold red]"
+        )
+        return 1
+
     req = HiringRequest(
         role=role,
         location=location,
@@ -114,7 +129,10 @@ def run_cli_session(args: argparse.Namespace) -> int:
     )
 
     thread_id = args.thread_id or f"cli-{uuid.uuid4().hex[:10]}"
-    config = {"configurable": {"thread_id": thread_id}}
+    configurable: dict[str, Any] = {"thread_id": thread_id}
+    if gemini_api_key:
+        configurable["gemini_api_key"] = gemini_api_key
+    config = {"configurable": configurable}
 
     console.print(f"[dim]Starting run on thread {thread_id}...[/dim]")
     result = graph.invoke({"raw_request": req}, config=config)
@@ -170,6 +188,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional work arrangement",
     )
     parser.add_argument("--currency", default=None, help="Preferred 3-letter currency (e.g., USD, INR)")
+    parser.add_argument(
+        "--gemini-api-key",
+        default=None,
+        help="Optional Gemini API key override (falls back to prompt or GEMINI_API_KEY in .env)",
+    )
     parser.add_argument("--user-id", default=None, help="User ID for LangGraph Store preferences")
     parser.add_argument("--thread-id", default=None, help="Optional LangGraph thread ID")
     parser.add_argument(

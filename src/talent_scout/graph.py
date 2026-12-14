@@ -7,6 +7,7 @@ import logging
 from typing import Any, Optional
 
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.store.base import BaseStore
@@ -93,6 +94,16 @@ def _broaden_location_text(location: str) -> str:
     return ""
 
 
+def _api_key_from_config(config: Optional[RunnableConfig]) -> Optional[str]:
+    if not config:
+        return None
+    configurable = config.get("configurable") or {}
+    key = configurable.get("gemini_api_key")
+    if isinstance(key, str) and key.strip():
+        return key.strip()
+    return None
+
+
 def build_scout_graph(
     *,
     settings: Optional[Settings] = None,
@@ -134,9 +145,12 @@ def build_scout_graph(
             "assumptions": notes,
         }
 
-    def assess_clarity_node(state: ScoutGraphState) -> dict[str, Any]:
+    def assess_clarity_node(
+        state: ScoutGraphState, config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         req = _coerce_request(state["raw_request"])
         notes: list[str] = []
+        api_key = _api_key_from_config(config)
 
         prompt_payload = {
             "role": req.role,
@@ -152,6 +166,7 @@ def build_scout_graph(
                     SystemMessage(content=CLARITY_SYSTEM_PROMPT),
                     HumanMessage(content=f"Hiring request:\n{json.dumps(prompt_payload, indent=2)}"),
                 ],
+                api_key_override=api_key,
             )
             notes.extend(rec_notes)
         except LLMInvocationError as exc:
@@ -179,9 +194,12 @@ def build_scout_graph(
             return "clarify_with_user"
         return "draft_search_plan"
 
-    def clarify_with_user_node(state: ScoutGraphState) -> dict[str, Any]:
+    def clarify_with_user_node(
+        state: ScoutGraphState, config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         req = _coerce_request(state["raw_request"])
         clarity = state.get("clarity") or ClarityAssessment(is_clear=False)
+        api_key = _api_key_from_config(config)
         questions = state.get("clarification_questions") or [
             "Could you clarify the exact job specialization and target city?"
         ]
@@ -221,6 +239,7 @@ def build_scout_graph(
                     SystemMessage(content=NORMALIZE_CLARIFICATION_PROMPT),
                     HumanMessage(content=json.dumps(qa_payload, indent=2)),
                 ],
+                api_key_override=api_key,
             )
             notes.extend(rec_notes)
         except LLMInvocationError as exc:
@@ -262,10 +281,13 @@ def build_scout_graph(
             "assumptions": notes,
         }
 
-    def draft_search_plan_node(state: ScoutGraphState) -> dict[str, Any]:
+    def draft_search_plan_node(
+        state: ScoutGraphState, config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         req = _coerce_request(state["raw_request"])
         clarity = state.get("clarity") or ClarityAssessment(is_clear=True)
         notes: list[str] = []
+        api_key = _api_key_from_config(config)
 
         preferred_currency = (
             req.currency
@@ -291,6 +313,7 @@ def build_scout_graph(
                     SystemMessage(content=SEARCH_PLAN_SYSTEM_PROMPT),
                     HumanMessage(content=json.dumps(payload, indent=2)),
                 ],
+                api_key_override=api_key,
             )
             notes.extend(rec_notes)
         except LLMInvocationError as exc:
@@ -387,15 +410,20 @@ def build_scout_graph(
             "assumptions": notes,
         }
 
-    def fetch_postings_node(state: ScoutGraphState) -> dict[str, Any]:
+    def fetch_postings_node(
+        state: ScoutGraphState, config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         plan = state["search_plan"]
         existing_postings = list(state.get("postings") or [])
         errors = list(state.get("fetch_errors") or [])
         notes: list[str] = []
+        api_key = _api_key_from_config(config)
 
         tool_calls_to_run: list[dict[str, Any]] = []
         try:
-            model_with_tools = runner.get_primary_model().bind_tools([adzuna_tool])
+            model_with_tools = runner.get_primary_model(api_key_override=api_key).bind_tools(
+                [adzuna_tool]
+            )
             ai_msg = model_with_tools.invoke(
                 [
                     SystemMessage(content=FETCH_TOOL_SYSTEM_PROMPT),
@@ -543,11 +571,14 @@ def build_scout_graph(
             for idx, chunk in enumerate(chunks)
         ]
 
-    def analyse_batch_node(payload: dict[str, Any]) -> dict[str, Any]:
+    def analyse_batch_node(
+        payload: dict[str, Any], config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         batch_index = int(payload["batch_index"])
         plan = SearchPlan.model_validate(payload["search_plan"])
         postings = [JobPosting.model_validate(p) for p in payload["batch_postings"]]
         notes: list[str] = []
+        api_key = _api_key_from_config(config)
 
         compact_postings = [
             {
@@ -581,6 +612,7 @@ def build_scout_graph(
                     SystemMessage(content=BATCH_ANALYSIS_SYSTEM_PROMPT),
                     HumanMessage(content=json.dumps(prompt_body)),
                 ],
+                api_key_override=api_key,
             )
             notes.extend(rec_notes)
             result = BatchAnalysisResult(
@@ -618,8 +650,11 @@ def build_scout_graph(
             "assumptions": merged.salary_notes,
         }
 
-    def generate_brief_node(state: ScoutGraphState) -> dict[str, Any]:
+    def generate_brief_node(
+        state: ScoutGraphState, config: Optional[RunnableConfig] = None
+    ) -> dict[str, Any]:
         req = _coerce_request(state["raw_request"])
+        api_key = _api_key_from_config(config)
         plan = state["search_plan"]
         merged: MergedAnalysis = state["merged_analysis"]
         questions = state.get("clarification_questions") or []
@@ -714,6 +749,7 @@ def build_scout_graph(
                     SystemMessage(content=BRIEF_SYNTHESIS_SYSTEM_PROMPT),
                     HumanMessage(content=json.dumps(synthesis_input, indent=2)),
                 ],
+                api_key_override=api_key,
             )
             notes.extend(rec_notes)
         except LLMInvocationError as exc:

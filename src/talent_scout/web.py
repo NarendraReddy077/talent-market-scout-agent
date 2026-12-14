@@ -28,10 +28,12 @@ class StartRunRequest(BaseModel):
     work_mode: Optional[str] = None
     currency: Optional[str] = None
     user_id: str = "default-csm"
+    gemini_api_key: Optional[str] = None
 
 
 class ResumeRunRequest(BaseModel):
     resume: Any
+    gemini_api_key: Optional[str] = None
 
 
 class RunResponse(BaseModel):
@@ -88,6 +90,8 @@ def create_app(
     app.state.graph = active_graph
     app.state.store = active_store
     app.state.settings = cfg
+    app.state.require_gemini_key = graph is None
+    app.state.thread_api_keys = {}
 
     @app.get("/", response_class=FileResponse)
     def index() -> FileResponse:
@@ -116,6 +120,13 @@ def create_app(
 
     @app.post("/api/runs", response_model=RunResponse)
     def start_run(payload: StartRunRequest) -> RunResponse:
+        api_key = (payload.gemini_api_key or "").strip() or None
+        if app.state.require_gemini_key and not (api_key or cfg.effective_gemini_api_key):
+            raise HTTPException(
+                status_code=400,
+                detail="Gemini API key is required. Enter it in the UI or configure GEMINI_API_KEY in .env.",
+            )
+
         thread_id = f"web-{uuid.uuid4().hex[:12]}"
         req = HiringRequest(
             role=payload.role.strip(),
@@ -125,16 +136,29 @@ def create_app(
             currency=payload.currency.strip().upper() if payload.currency else None,
             user_id=payload.user_id.strip() or cfg.default_user_id,
         )
-        config = {"configurable": {"thread_id": thread_id}}
+        configurable: dict[str, Any] = {"thread_id": thread_id}
+        if api_key:
+            configurable["gemini_api_key"] = api_key
+            app.state.thread_api_keys[thread_id] = api_key
+        config = {"configurable": configurable}
         try:
             result = app.state.graph.invoke({"raw_request": req}, config=config)
         except Exception as exc:
+            app.state.thread_api_keys.pop(thread_id, None)
             raise HTTPException(status_code=500, detail=f"Agent execution failed: {exc}") from exc
-        return _to_run_response(thread_id, result)
+        resp = _to_run_response(thread_id, result)
+        if resp.status == "completed":
+            app.state.thread_api_keys.pop(thread_id, None)
+        return resp
 
     @app.post("/api/runs/{thread_id}/resume", response_model=RunResponse)
     def resume_run(thread_id: str, payload: ResumeRunRequest) -> RunResponse:
-        config = {"configurable": {"thread_id": thread_id}}
+        api_key = (payload.gemini_api_key or "").strip() or app.state.thread_api_keys.get(thread_id)
+        configurable: dict[str, Any] = {"thread_id": thread_id}
+        if api_key:
+            configurable["gemini_api_key"] = api_key
+            app.state.thread_api_keys[thread_id] = api_key
+        config = {"configurable": configurable}
         try:
             snapshot = app.state.graph.get_state(config)
         except Exception as exc:
@@ -146,7 +170,10 @@ def create_app(
             result = app.state.graph.invoke(Command(resume=payload.resume), config=config)
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"Resume failed: {exc}") from exc
-        return _to_run_response(thread_id, result)
+        resp = _to_run_response(thread_id, result)
+        if resp.status == "completed":
+            app.state.thread_api_keys.pop(thread_id, None)
+        return resp
 
     @app.get("/api/runs/{thread_id}")
     def get_run(thread_id: str) -> dict[str, Any]:
