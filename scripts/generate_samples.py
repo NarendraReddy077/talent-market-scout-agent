@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from pathlib import Path
 
@@ -60,6 +61,9 @@ def main() -> None:
             r1 = graph.invoke(Command(resume={"answers": []}), config=clear_cfg)
     _save_run(Path("samples/clear_data_analyst_bangalore"), r1, clear_qa)
 
+    # Brief cooldown between runs to avoid Gemini free-tier RPM bursts
+    time.sleep(25)
+
     # 2. Ambiguous request: Engineer, Texas
     ambig_cfg = {"configurable": {"thread_id": f"sample-ambig-{uuid.uuid4().hex[:6]}"}}
     ambig_qa = []
@@ -87,6 +91,11 @@ def main() -> None:
         elif intr["pause_type"] == "search_plan_approval":
             ambig_qa.append({"pause_type": "search_plan_approval", "decision": "approved"})
             r2 = graph.invoke(Command(resume={"approved": True}), config=ambig_cfg)
+    if not any(item.get("pause_type") == "clarification" for item in ambig_qa):
+        raise RuntimeError(
+            "Ambiguous sample run did not trigger Pause #1 (clarification). "
+            "Check Gemini availability and retry."
+        )
     _save_run(Path("samples/ambiguous_engineer_texas"), r2, ambig_qa)
 
 

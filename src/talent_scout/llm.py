@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any, Callable, Optional, Type, TypeVar
 
@@ -175,7 +176,13 @@ class StructuredLLMRunner:
                         exc,
                     )
                     if attempt < self._max_attempts_per_model and self._backoff_seconds > 0:
-                        time.sleep(self._backoff_seconds * attempt)
+                        wait = self._backoff_seconds * attempt
+                        match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(exc), re.IGNORECASE)
+                        if match:
+                            wait = max(wait, min(float(match.group(1)) + 1.0, 25.0))
+                        elif "503" in str(exc) or "UNAVAILABLE" in str(exc):
+                            wait = max(wait, 3.0 * attempt)
+                        time.sleep(wait)
 
             notes.append(f"{label} model failed after {self._max_attempts_per_model} attempts.")
 

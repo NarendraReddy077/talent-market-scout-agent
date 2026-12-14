@@ -819,11 +819,18 @@ def build_scout_graph(
                 if ins.dimension == "Compensation"
                 else merged.relevant_count
             )
+            rationale = ins.confidence_rationale
+            if ins.confidence != expected_conf:
+                rationale = (
+                    f"Calibrated to {expected_conf} confidence ({supporting} supporting postings). "
+                    f"{CONFIDENCE_THRESHOLDS_DOC}"
+                )
             calibrated_insights.append(
                 ins.model_copy(
                     update={
                         "confidence": expected_conf,
                         "supporting_postings": supporting,
+                        "confidence_rationale": rationale,
                     }
                 )
             )
