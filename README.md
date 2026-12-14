@@ -53,8 +53,7 @@ cp .env.example .env
 ### Option A: Minimal Web UI (Recommended)
 ```bash
 uv run scout-web
-# or: uv run python main.py --web
-# or after activating .venv (.\.venv\Scripts\Activate.ps1): python main.py --web
+# or: python main.py --web
 ```
 Open `http://127.0.0.1:8000` in your browser. The UI renders the stepped intake form, Pause #1 clarifying questions, Pause #2 editable search plan, and the final brief with Markdown/JSON export.
 
