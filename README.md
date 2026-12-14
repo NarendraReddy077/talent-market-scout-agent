@@ -77,12 +77,6 @@ uv run pytest -v
 # or without uv: python -m pytest -v
 ```
 
-### Deploying to Render (Web Service)
-- **Build Command:** `pip install .`
-- **Start Command:** `uvicorn talent_scout.web:app --host 0.0.0.0 --port $PORT` (keep single worker `--workers 1` because `MemorySaver` stores active threads in-process)
-- **Health Check Path:** `/api/health`
-- **Environment Variables:** Set `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, and optionally `GEMINI_API_KEY` in the Render dashboard. Note that without a Render Persistent Disk, `.data/user_preferences.json` resets on redeploy/spin-down.
-
 ## Repository Layout
 - `src/talent_scout/schemas.py` — Typed `ScoutGraphState` and Pydantic input/output models
 - `src/talent_scout/graph.py` — LangGraph `StateGraph`, `interrupt()` pauses, conditional edges, and `Send` fan-out
