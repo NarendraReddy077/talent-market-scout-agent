@@ -1,0 +1,193 @@
+{
+  "role": "Backend Software Engineer",
+  "location": "Austin, TX",
+  "currency": "USD",
+  "summary": "The talent market for Backend Software Engineers in Austin, TX is highly active with 147 relevant postings, including 51 posted in the last 7 days. Compensation data reflects a competitive landscape with a median annual salary of $150,000 and a 28% pay disclosure rate across 41 disclosing postings.",
+  "insights": [
+    {
+      "dimension": "Demand & Volume",
+      "finding": "Strong market demand with 147 relevant postings captured, led by employers such as DataAnnotation and Meta.",
+      "confidence": "High",
+      "supporting_postings": 147,
+      "confidence_rationale": "High confidence is assigned because relevant postings exceed the 25 threshold."
+    },
+    {
+      "dimension": "Compensation",
+      "finding": "Salaries for the role exhibit a median annual pay of $150,000 with a middle 50% range spanning from $83,872.52 to $197,562.50.",
+      "confidence": "High",
+      "supporting_postings": 41,
+      "confidence_rationale": "High confidence is assigned because non-predicted pay-disclosing postings exceed the 12 threshold."
+    },
+    {
+      "dimension": "Skills",
+      "finding": "Top requested skills include Machine Learning appearing in 17 postings, alongside Full-Stack, DevOps, Back-End, and Front-End each noted in 16 postings.",
+      "confidence": "High",
+      "supporting_postings": 147,
+      "confidence_rationale": "High confidence is assigned based on a robust sample of 147 relevant postings."
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Backend Software Engineer",
+    "salary_band": "$83,872 - $197,563 USD annual",
+    "top_skills": [
+      "Machine Learning",
+      "Full-Stack",
+      "DevOps",
+      "Back-End",
+      "Front-End",
+      "APIs"
+    ],
+    "rationale": "Aligning the title with market standards and highlighting core backend competencies alongside emerging machine learning and full-stack requirements will attract top-tier talent in Austin."
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "High recent posting volume and active hiring by major tech employers create a competitive market for backend engineering talent."
+  },
+  "run_notes": {
+    "questions_and_answers": [
+      "Q: What specific type of engineer are you looking to hire (e.g., Software, Mechanical, Civil)? | A: Software Engineer (Backend / Full-Stack)",
+      "Q: Which city or region in Texas are you targeting, or is the role fully remote? | A: Austin, TX"
+    ],
+    "postings_fetched": 194,
+    "postings_analysed": 194,
+    "relevant_postings": 147,
+    "search_retries_used": 0,
+    "assumptions_made": [
+      "Batch 0 LLM extraction failed; kept postings with raw salary fields: All structured output attempts failed for BatchExtractionOutput: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "Structured output succeeded on primary model (attempt 2).",
+      "Batch 2 LLM extraction failed; kept postings with raw salary fields: All structured output attempts failed for BatchExtractionOutput: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "Batch 3 LLM extraction failed; kept postings with raw salary fields: All structured output attempts failed for BatchExtractionOutput: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+      "Excluded 106 Adzuna machine-predicted salaries from disclosed pay stats."
+    ],
+    "confidence_thresholds": "High: >= 25 relevant postings (>= 12 non-predicted pay-disclosing postings for Compensation); Medium: 8-24 relevant postings (4-11 pay-disclosing for Compensation); Low: < 8 relevant postings (< 4 pay-disclosing for Compensation)."
+  },
+  "metrics": {
+    "total_fetched": 194,
+    "relevant_count": 147,
+    "filtered_out_count": 47,
+    "recent_7d_count": 51,
+    "recent_30d_count": 147,
+    "top_employers": [
+      {
+        "employer": "DataAnnotation",
+        "posting_count": 38
+      },
+      {
+        "employer": "Meta",
+        "posting_count": 7
+      },
+      {
+        "employer": "Amazon Development Center U.S., Inc.",
+        "posting_count": 4
+      },
+      {
+        "employer": "Vantor",
+        "posting_count": 3
+      },
+      {
+        "employer": "InfoVision, Inc.",
+        "posting_count": 3
+      },
+      {
+        "employer": "Amazon.com Services LLC",
+        "posting_count": 3
+      },
+      {
+        "employer": "Jobot",
+        "posting_count": 2
+      },
+      {
+        "employer": "Randstad Digital",
+        "posting_count": 2
+      }
+    ],
+    "target_currency": "USD",
+    "pay_disclosed_count": 41,
+    "pay_disclosure_share": 0.2789,
+    "salary_median_annual": 150000.0,
+    "salary_p25_annual": 83872.52,
+    "salary_p75_annual": 197562.5,
+    "salary_min_observed": 77652.89,
+    "salary_max_observed": 325000.0,
+    "salary_notes": [
+      "Excluded 106 Adzuna machine-predicted salaries from disclosed pay stats."
+    ],
+    "top_skills": [
+      {
+        "skill": "Machine Learning",
+        "posting_count": 17,
+        "share_pct": 11.6
+      },
+      {
+        "skill": "Full-Stack",
+        "posting_count": 16,
+        "share_pct": 10.9
+      },
+      {
+        "skill": "DevOps",
+        "posting_count": 16,
+        "share_pct": 10.9
+      },
+      {
+        "skill": "Back-End",
+        "posting_count": 16,
+        "share_pct": 10.9
+      },
+      {
+        "skill": "Front-End",
+        "posting_count": 16,
+        "share_pct": 10.9
+      },
+      {
+        "skill": "APIs",
+        "posting_count": 2,
+        "share_pct": 1.4
+      },
+      {
+        "skill": "Red Hat",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "AI",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Hybrid Cloud",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Cloud Infrastructure",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Go",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Event-Driven Architecture",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "PostgreSQL",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Gurobi",
+        "posting_count": 1,
+        "share_pct": 0.7
+      },
+      {
+        "skill": "Messaging Systems",
+        "posting_count": 1,
+        "share_pct": 0.7
+      }
+    ]
+  }
+}

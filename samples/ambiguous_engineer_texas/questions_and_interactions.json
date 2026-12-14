@@ -1,0 +1,17 @@
+[
+  {
+    "pause_type": "clarification",
+    "questions": [
+      "What specific type of engineer are you looking to hire (e.g., Software, Mechanical, Civil)?",
+      "Which city or region in Texas are you targeting, or is the role fully remote?"
+    ],
+    "answers": [
+      "Software Engineer (Backend / Full-Stack)",
+      "Austin, TX"
+    ]
+  },
+  {
+    "pause_type": "search_plan_approval",
+    "decision": "approved"
+  }
+]

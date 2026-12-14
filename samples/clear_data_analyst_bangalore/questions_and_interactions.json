@@ -1,0 +1,22 @@
+[
+  {
+    "pause_type": "search_plan_approval",
+    "search_plan": {
+      "primary_role": "Data Analyst",
+      "title_variants": [
+        "Data Analyst",
+        "Business Data Analyst",
+        "Data Analytics Specialist",
+        "BI Analyst"
+      ],
+      "location": "Bangalore",
+      "country_code": "in",
+      "max_days_old": 30,
+      "target_postings": 50,
+      "currency": "INR",
+      "seniority": null,
+      "work_mode": null,
+      "rationale": "Targeting common variations of Data Analyst roles in Bangalore to capture a comprehensive list of relevant openings in India."
+    }
+  }
+]

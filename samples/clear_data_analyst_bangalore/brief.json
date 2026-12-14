@@ -1,0 +1,184 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "currency": "INR",
+  "summary": "The talent market for Data Analysts in Bangalore shows active employer demand with 49 relevant postings observed over the period. However, compensation transparency remains low at 10.2 percent, though anchored by a median annual salary of 1,500,000 INR.",
+  "insights": [
+    {
+      "dimension": "Demand & Volume",
+      "finding": "There is steady recruitment activity with 49 relevant postings captured, including 19 posted within the last 7 days.",
+      "confidence": "High",
+      "supporting_postings": 49,
+      "confidence_rationale": "Confidence is High because there are >= 25 relevant postings."
+    },
+    {
+      "dimension": "Compensation",
+      "finding": "Compensation data is sparse with only 5 postings disclosing salary, yielding a median annual salary of 1,500,000 INR and an IQR between 1,450,000 INR and 1,600,000 INR.",
+      "confidence": "Medium",
+      "supporting_postings": 5,
+      "confidence_rationale": "Calibrated to Medium confidence (5 supporting postings). High: >= 25 relevant postings (>= 12 non-predicted pay-disclosing postings for Compensation); Medium: 8-24 relevant postings (4-11 pay-disclosing for Compensation); Low: < 8 relevant postings (< 4 pay-disclosing for Compensation)."
+    },
+    {
+      "dimension": "Skills",
+      "finding": "SQL is the leading required skill appearing in 4 postings, followed closely by Data Analytics and Data Science at 3 postings each.",
+      "confidence": "High",
+      "supporting_postings": 49,
+      "confidence_rationale": "Confidence is High based on robust overall volume of 49 relevant postings supporting the skill distribution."
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_band": "1,450,000 INR - 1,600,000 INR annual",
+    "top_skills": [
+      "SQL",
+      "Data Analytics",
+      "Data Science",
+      "Power BI",
+      "Python",
+      "Artificial Intelligence"
+    ],
+    "rationale": "Leading with core technical requirements like SQL, Python, and Power BI aligns directly with employer demand patterns in Bangalore, while positioning the salary offer within the observed middle 50% range."
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "reason": "Solid overall posting volume and recent activity indicate steady market interest, but low pay transparency requires competitive salary positioning to attract top talent."
+  },
+  "run_notes": {
+    "questions_and_answers": [],
+    "postings_fetched": 49,
+    "postings_analysed": 49,
+    "relevant_postings": 49,
+    "search_retries_used": 0,
+    "assumptions_made": [
+      "Structured output succeeded on primary model (attempt 2)."
+    ],
+    "confidence_thresholds": "High: >= 25 relevant postings (>= 12 non-predicted pay-disclosing postings for Compensation); Medium: 8-24 relevant postings (4-11 pay-disclosing for Compensation); Low: < 8 relevant postings (< 4 pay-disclosing for Compensation)."
+  },
+  "metrics": {
+    "total_fetched": 49,
+    "relevant_count": 49,
+    "filtered_out_count": 0,
+    "recent_7d_count": 19,
+    "recent_30d_count": 49,
+    "top_employers": [
+      {
+        "employer": "Eurofins GSC IT DC",
+        "posting_count": 3
+      },
+      {
+        "employer": "Smiths Detection",
+        "posting_count": 2
+      },
+      {
+        "employer": "Target",
+        "posting_count": 2
+      },
+      {
+        "employer": "Euromonitor",
+        "posting_count": 2
+      },
+      {
+        "employer": "India’s first online school",
+        "posting_count": 1
+      },
+      {
+        "employer": "ascendion",
+        "posting_count": 1
+      },
+      {
+        "employer": "Gururo",
+        "posting_count": 1
+      },
+      {
+        "employer": "IBM",
+        "posting_count": 1
+      }
+    ],
+    "target_currency": "INR",
+    "pay_disclosed_count": 5,
+    "pay_disclosure_share": 0.102,
+    "salary_median_annual": 1500000.0,
+    "salary_p25_annual": 1450000.0,
+    "salary_p75_annual": 1600000.0,
+    "salary_min_observed": 600000.0,
+    "salary_max_observed": 2000000.0,
+    "salary_notes": [],
+    "top_skills": [
+      {
+        "skill": "SQL",
+        "posting_count": 4,
+        "share_pct": 8.2
+      },
+      {
+        "skill": "Data Analytics",
+        "posting_count": 3,
+        "share_pct": 6.1
+      },
+      {
+        "skill": "Data Science",
+        "posting_count": 3,
+        "share_pct": 6.1
+      },
+      {
+        "skill": "Power BI",
+        "posting_count": 2,
+        "share_pct": 4.1
+      },
+      {
+        "skill": "Python",
+        "posting_count": 2,
+        "share_pct": 4.1
+      },
+      {
+        "skill": "Artificial Intelligence",
+        "posting_count": 2,
+        "share_pct": 4.1
+      },
+      {
+        "skill": "DAX",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "Power Query",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "LIMS",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "ERP",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "PL/SQL",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "PySpark",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "SAS",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "SAP",
+        "posting_count": 1,
+        "share_pct": 2.0
+      },
+      {
+        "skill": "Databricks",
+        "posting_count": 1,
+        "share_pct": 2.0
+      }
+    ]
+  }
+}
